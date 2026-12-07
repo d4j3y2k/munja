@@ -1,0 +1,34 @@
+#!/bin/bash
+# A pre-push hook: only the published snapshots may leave this Mac.
+#
+#   cp scripts/pre-push .git/hooks/pre-push && chmod +x .git/hooks/pre-push
+#
+# (A copy, not a link: a link would dangle, and guard nothing, on a branch
+# without this file.)
+#
+# The local `public` branch is the chain of snapshot commits that GitHub's
+# main is (docs/RELEASING.md). This refuses any push whose commits aren't on
+# that chain, so pushing main, a work branch, --all or --mirror by mistake
+# can't upload the working history. Allowed: public -> main, and v* tags that
+# point into public. Deleting a remote ref is allowed too.
+zero="0000000000000000000000000000000000000000"
+bad=0
+while read -r local_ref local_sha remote_ref remote_sha; do
+  [[ "$local_sha" == "$zero" ]] && continue
+  commit="$(git rev-parse --verify --quiet "$local_sha^{commit}")" || { echo "pre-push: can't read $local_ref" >&2; bad=1; continue; }
+  if ! git rev-parse --verify --quiet refs/heads/public >/dev/null; then
+    echo "pre-push: there is no public branch yet (docs/RELEASING.md, step 4)" >&2; bad=1; continue
+  fi
+  if ! git merge-base --is-ancestor "$commit" refs/heads/public; then
+    echo "pre-push: refusing $local_ref -> $remote_ref: it isn't part of the public snapshots" >&2; bad=1; continue
+  fi
+  case "$remote_ref" in
+    refs/heads/main|refs/tags/v[0-9]*) ;;
+    *) echo "pre-push: refusing $local_ref -> $remote_ref: only main and v* tags are published" >&2; bad=1 ;;
+  esac
+done
+if [[ $bad -ne 0 ]]; then
+  echo "pre-push: nothing was pushed. Publish with: git push github public:main" >&2
+  exit 1
+fi
+exit 0

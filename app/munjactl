@@ -1,0 +1,5 @@
+#!/bin/bash
+# Talk to a --dev build of Munja over its control socket.
+#   ./munjactl stats | state | text | toggle | hide | type hello\nworld | key cmd+z | resize-sim 120
+SOCK="$HOME/Library/Application Support/Munja/control.sock"
+printf '%s\n' "$*" | nc -U "$SOCK"

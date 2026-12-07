@@ -1,0 +1,20 @@
+.DS_Store
+
+# Build products
+.build/
+app/.build/
+app/.build-package/
+app/build/
+dist/
+.swiftpm/
+*.xcodeproj/
+DerivedData/
+__pycache__/
+
+# Local credentials and signing material
+.env
+.env.*
+*.pem
+*.p12
+*.pfx
+*.log
